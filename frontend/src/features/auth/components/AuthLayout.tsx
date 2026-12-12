@@ -18,7 +18,6 @@ export function AuthLayout({
 }: AuthLayoutProps) {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col lg:flex-row">
-      {/* Showcase panel */}
       <aside className="relative hidden lg:flex lg:w-5/12 xl:w-1/2 flex-col justify-between overflow-hidden border-r border-slate-800/80 bg-gradient-to-br from-slate-900 via-indigo-950/60 to-slate-950 p-12">
         <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-indigo-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-violet-500/15 blur-3xl" />
@@ -67,7 +66,6 @@ export function AuthLayout({
         </p>
       </aside>
 
-      {/* Auth card panel */}
       <main className="flex flex-1 items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-md space-y-6">
           <div className="flex items-center justify-center gap-2.5 lg:hidden">

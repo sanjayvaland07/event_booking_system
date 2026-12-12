@@ -1,9 +1,9 @@
 import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ApiError } from '../../../shared/api/apiClient';
 import { AuthLayout } from '../components/AuthLayout';
 import { useAuth } from '../context/AuthContext';
-import { ApiError } from '../services/authApi';
 
 /** Sign-in page supporting both standard users and admin accounts. */
 export function LoginPage() {

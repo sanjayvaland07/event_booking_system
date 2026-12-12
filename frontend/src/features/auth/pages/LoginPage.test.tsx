@@ -2,8 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { EventsPage } from '../../events/pages/EventsPage';
 import { AuthProvider } from '../context/AuthContext';
-import { DashboardPage } from './DashboardPage';
 import { LoginPage } from './LoginPage';
 
 function renderLoginRoutes() {
@@ -12,7 +12,7 @@ function renderLoginRoutes() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/" element={<DashboardPage />} />
+          <Route path="/" element={<EventsPage />} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>,
@@ -27,25 +27,30 @@ describe('LoginPage', () => {
     vi.stubGlobal('fetch', fetchMock);
   });
 
-  it('logs in an admin user, saves JWT, and redirects to dashboard', async () => {
+  it('logs in an admin user, saves JWT, and redirects to events page', async () => {
     const user = userEvent.setup();
-    fetchMock.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          accessToken: 'admin.jwt.token',
-          tokenType: 'Bearer',
-          expiresIn: '1d',
-          user: {
-            id: 'admin-1',
-            name: 'System Admin',
-            email: 'admin@example.com',
-            role: 'admin',
-            createdAt: '2026-12-12T10:00:00.000Z',
-          },
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
+    fetchMock.mockImplementation((url: string) => {
+      if (url === '/api/auth/login') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              accessToken: 'admin.jwt.token',
+              tokenType: 'Bearer',
+              expiresIn: '1d',
+              user: {
+                id: 'admin-1',
+                name: 'System Admin',
+                email: 'admin@example.com',
+                role: 'admin',
+                createdAt: '2026-12-12T10:00:00.000Z',
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
+    });
 
     renderLoginRoutes();
 

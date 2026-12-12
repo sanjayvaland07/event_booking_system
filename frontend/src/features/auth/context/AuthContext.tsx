@@ -12,13 +12,13 @@ import {
   fetchCurrentUser,
   loginUser,
   registerUser,
-} from '../services/authApi';
+} from '../api/authApi';
 import type {
   AuthResponse,
   AuthUser,
   LoginPayload,
   RegisterPayload,
-} from '../types/auth';
+} from '../types/auth.types';
 
 const TOKEN_STORAGE_KEY = 'eventpass_token';
 const USER_STORAGE_KEY = 'eventpass_user';
