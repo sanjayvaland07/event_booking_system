@@ -82,11 +82,40 @@ describe('BookingsPage', () => {
           new Response(JSON.stringify(authUser), { status: 200 }),
         );
       }
-      if (url === '/api/bookings/me') {
+      if (url.startsWith('/api/bookings/me')) {
+        if (url.includes('page=2')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                items: [deletedEventBooking],
+                meta: {
+                  page: 2,
+                  limit: 8,
+                  total: 9,
+                  totalPages: 2,
+                  hasNextPage: false,
+                  hasPreviousPage: true,
+                },
+              }),
+              { status: 200 },
+            ),
+          );
+        }
         return Promise.resolve(
-          new Response(JSON.stringify([activeBooking, deletedEventBooking]), {
-            status: 200,
-          }),
+          new Response(
+            JSON.stringify({
+              items: [activeBooking, deletedEventBooking],
+              meta: {
+                page: 1,
+                limit: 8,
+                total: 9,
+                totalPages: 2,
+                hasNextPage: true,
+                hasPreviousPage: false,
+              },
+            }),
+            { status: 200 },
+          ),
         );
       }
       if (url === '/api/bookings/bk-1/cancel') {

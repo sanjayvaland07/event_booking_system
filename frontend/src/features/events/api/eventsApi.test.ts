@@ -30,26 +30,38 @@ describe('eventsApi', () => {
     deletedAt: null,
   };
 
-  it('fetches upcoming events with Bearer token', async () => {
+  const paginatedPayload = {
+    items: [sampleEvent],
+    meta: {
+      page: 1,
+      limit: 9,
+      total: 1,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    },
+  };
+
+  it('fetches paginated upcoming events with Bearer token', async () => {
     fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify([sampleEvent]), { status: 200 }),
+      new Response(JSON.stringify(paginatedPayload), { status: 200 }),
     );
 
-    const events = await fetchUpcomingEvents('tok-1');
+    const events = await fetchUpcomingEvents('tok-1', { page: 2, limit: 9 });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/events',
+      '/api/events?page=2&limit=9',
       expect.objectContaining({
         method: 'GET',
         headers: { Authorization: 'Bearer tok-1' },
       }),
     );
-    expect(events).toEqual([sampleEvent]);
+    expect(events).toEqual(paginatedPayload);
   });
 
-  it('searches upcoming events with non-empty query params', async () => {
+  it('searches upcoming events with non-empty query params and pagination', async () => {
     fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify([sampleEvent]), { status: 200 }),
+      new Response(JSON.stringify(paginatedPayload), { status: 200 }),
     );
 
     await searchUpcomingEvents('tok-1', {
@@ -57,6 +69,8 @@ describe('eventsApi', () => {
       category: 'concert',
       minPrice: '20',
       venue: '',
+      page: 2,
+      limit: 9,
     });
 
     const calledUrl = fetchMock.mock.calls[0][0] as string;
@@ -64,6 +78,8 @@ describe('eventsApi', () => {
     expect(calledUrl).toContain('name=Indie');
     expect(calledUrl).toContain('category=concert');
     expect(calledUrl).toContain('minPrice=20');
+    expect(calledUrl).toContain('page=2');
+    expect(calledUrl).toContain('limit=9');
     expect(calledUrl).not.toContain('venue=');
   });
 

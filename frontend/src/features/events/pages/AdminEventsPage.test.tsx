@@ -61,7 +61,22 @@ describe('AdminEventsPage', () => {
           ),
         );
       }
-      return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            items: [],
+            meta: {
+              page: 1,
+              limit: 10,
+              total: 0,
+              totalPages: 0,
+              hasNextPage: false,
+              hasPreviousPage: false,
+            },
+          }),
+          { status: 200 },
+        ),
+      );
     });
 
     render(
