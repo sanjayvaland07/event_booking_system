@@ -146,12 +146,20 @@ Open `http://localhost:5173` in your browser.
 
 ## Screenshots
 
-> Add your captured application screenshots under `docs/screenshots/` before final submission:
-> - **Login & Registration:** `docs/screenshots/auth.png`
-> - **Upcoming Events & Search:** `docs/screenshots/events.png`
-> - **Ticket Booking Modal:** `docs/screenshots/book-modal.png`
-> - **My Bookings & Cancellation:** `docs/screenshots/bookings.png`
-> - **Admin Event Management Console:** `docs/screenshots/admin-events.png`
+### Login & Registration
+![Login and Registration](docs/screenshots/auth.png)
+
+### Upcoming Events & Search
+![Upcoming Events and Search](docs/screenshots/events.png)
+
+### Ticket Booking Modal
+![Ticket Booking Modal](docs/screenshots/book-modal.png)
+
+### My Bookings & Cancellation
+![My Bookings and Cancellation](docs/screenshots/bookings.png)
+
+### Admin Event Management Console
+![Admin Event Management Console](docs/screenshots/admin-events.png)
 
 ---
 
