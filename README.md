@@ -157,12 +157,12 @@ Open `http://localhost:5173` in your browser.
 
 ## Test Report
 
-All automated tests, type checks, builds, and linters pass across both backend and frontend:
+See the full report in [TEST_REPORT.md](TEST_REPORT.md). All automated tests, type checks, builds, and linters pass across both backend and frontend:
 
 | Suite | Command | Result |
 | --- | --- | --- |
 | Backend Typecheck | `cd backend && npx tsc --noEmit` | Passed (`0` errors) |
-| Backend Lint | `cd backend && npm run lint` | Passed (`0` warnings, `0` errors across 43 files) |
+| Backend Lint | `cd backend && npm run lint` | Passed (`0` warnings, `0` errors across 44 files) |
 | Backend Unit Tests | `cd backend && npm test` | **8/8 files passed, 37/37 tests passed** |
 | Backend E2E Tests (Live PostgreSQL) | `cd backend && npm run test:e2e` | **4/4 files passed, 12/12 tests passed** |
 | Frontend Typecheck & Build | `cd frontend && npm run build` | Passed (`0` errors, route chunks split) |
