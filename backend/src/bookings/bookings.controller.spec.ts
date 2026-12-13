@@ -32,10 +32,22 @@ describe('BookingsController', () => {
     cancelledAt: null,
   };
 
+  const paginatedBookings = {
+    items: [mockBooking],
+    meta: {
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    },
+  };
+
   beforeEach(async () => {
     bookingsServiceMock = {
       bookTickets: vi.fn().mockResolvedValue(mockBooking),
-      findMyBookings: vi.fn().mockResolvedValue([mockBooking]),
+      findMyBookings: vi.fn().mockResolvedValue(paginatedBookings),
       cancelBooking: vi
         .fn()
         .mockResolvedValue({ ...mockBooking, status: BookingStatus.cancelled }),
@@ -61,9 +73,12 @@ describe('BookingsController', () => {
       2,
     );
 
-    expect(await controller.getMyBookings(currentUser)).toEqual([mockBooking]);
+    expect(
+      await controller.getMyBookings(currentUser, { page: 1, limit: 10 }),
+    ).toEqual(paginatedBookings);
     expect(bookingsServiceMock.findMyBookings).toHaveBeenCalledWith(
       currentUser.id,
+      { page: 1, limit: 10 },
     );
 
     expect(

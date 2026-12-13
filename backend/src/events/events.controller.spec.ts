@@ -29,11 +29,23 @@ describe('EventsController', () => {
     deletedAt: null,
   };
 
+  const paginatedEvents = {
+    items: [mockEvent],
+    meta: {
+      page: 1,
+      limit: 9,
+      total: 1,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    },
+  };
+
   beforeEach(async () => {
     eventsServiceMock = {
       create: vi.fn().mockResolvedValue(mockEvent),
-      findAllUpcoming: vi.fn().mockResolvedValue([mockEvent]),
-      searchUpcoming: vi.fn().mockResolvedValue([mockEvent]),
+      findAllUpcoming: vi.fn().mockResolvedValue(paginatedEvents),
+      searchUpcoming: vi.fn().mockResolvedValue(paginatedEvents),
       update: vi.fn().mockResolvedValue(mockEvent),
       remove: vi.fn().mockResolvedValue({ deleted: true, id: mockEvent.id }),
       addSeats: vi.fn().mockResolvedValue({ ...mockEvent, seatsAvailable: 150 }),
@@ -59,8 +71,12 @@ describe('EventsController', () => {
     };
 
     expect(await controller.create(createDto)).toEqual(mockEvent);
-    expect(await controller.findAllUpcoming()).toEqual([mockEvent]);
-    expect(await controller.search({ name: 'Rock' })).toEqual([mockEvent]);
+    expect(await controller.findAllUpcoming({ page: 1, limit: 9 })).toEqual(
+      paginatedEvents,
+    );
+    expect(
+      await controller.search({ name: 'Rock', page: 1, limit: 9 }),
+    ).toEqual(paginatedEvents);
     expect(
       await controller.update(mockEvent.id, { name: 'Rock Night Live' }),
     ).toEqual(mockEvent);

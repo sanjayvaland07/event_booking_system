@@ -18,6 +18,7 @@ describe('BookingsService', () => {
     };
     booking: {
       findMany: ReturnType<typeof vi.fn>;
+      count: ReturnType<typeof vi.fn>;
       findUnique: ReturnType<typeof vi.fn>;
     };
   };
@@ -38,6 +39,7 @@ describe('BookingsService', () => {
       },
       booking: {
         findMany: vi.fn(),
+        count: vi.fn(),
         findUnique: vi.fn(),
       },
     };
@@ -135,7 +137,7 @@ describe('BookingsService', () => {
   });
 
   describe('findMyBookings', () => {
-    it('returns logged-in user bookings including deleted-event details', async () => {
+    it('returns paginated user bookings including deleted-event details', async () => {
       prismaMock.booking.findMany.mockResolvedValue([
         {
           id: bookingId,
@@ -160,12 +162,15 @@ describe('BookingsService', () => {
           },
         },
       ]);
+      prismaMock.booking.count.mockResolvedValue(9);
 
-      const result = await service.findMyBookings(userId);
+      const result = await service.findMyBookings(userId, { page: 2, limit: 5 });
 
       expect(prismaMock.booking.findMany).toHaveBeenCalledWith({
         where: { userId },
         orderBy: { bookedAt: 'desc' },
+        skip: 5,
+        take: 5,
         include: {
           event: {
             select: {
@@ -182,8 +187,16 @@ describe('BookingsService', () => {
           },
         },
       });
-      expect(result[0].totalPrice).toBe(100);
-      expect(result[0].event?.deletedAt).toEqual(now);
+      expect(result.items[0].totalPrice).toBe(100);
+      expect(result.items[0].event?.deletedAt).toEqual(now);
+      expect(result.meta).toEqual({
+        page: 2,
+        limit: 5,
+        total: 9,
+        totalPages: 2,
+        hasNextPage: false,
+        hasPreviousPage: true,
+      });
     });
   });
 

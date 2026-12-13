@@ -14,6 +14,7 @@ describe('EventsService', () => {
     event: {
       findFirst: ReturnType<typeof vi.fn>;
       findMany: ReturnType<typeof vi.fn>;
+      count: ReturnType<typeof vi.fn>;
       create: ReturnType<typeof vi.fn>;
       update: ReturnType<typeof vi.fn>;
       updateMany: ReturnType<typeof vi.fn>;
@@ -44,6 +45,7 @@ describe('EventsService', () => {
       event: {
         findFirst: vi.fn(),
         findMany: vi.fn(),
+        count: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
         updateMany: vi.fn(),
@@ -118,10 +120,11 @@ describe('EventsService', () => {
   });
 
   describe('findAllUpcoming', () => {
-    it('returns non-deleted upcoming events ordered by startsAt ascending', async () => {
+    it('returns paginated non-deleted upcoming events ordered by startsAt ascending', async () => {
       prismaMock.event.findMany.mockResolvedValue([makeEventRow()]);
+      prismaMock.event.count.mockResolvedValue(15);
 
-      const results = await service.findAllUpcoming();
+      const results = await service.findAllUpcoming({ page: 2, limit: 5 });
 
       expect(prismaMock.event.findMany).toHaveBeenCalledWith({
         where: {
@@ -129,15 +132,26 @@ describe('EventsService', () => {
           startsAt: { gt: expect.any(Date) },
         },
         orderBy: { startsAt: 'asc' },
+        skip: 5,
+        take: 5,
       });
-      expect(results).toHaveLength(1);
-      expect(results[0].eventCode).toBe('CONC-001');
+      expect(results.items).toHaveLength(1);
+      expect(results.items[0].eventCode).toBe('CONC-001');
+      expect(results.meta).toEqual({
+        page: 2,
+        limit: 5,
+        total: 15,
+        totalPages: 3,
+        hasNextPage: true,
+        hasPreviousPage: true,
+      });
     });
   });
 
   describe('searchUpcoming', () => {
-    it('applies optional name, venue, category, date range, and price range filters', async () => {
+    it('applies optional filters and pagination metadata', async () => {
       prismaMock.event.findMany.mockResolvedValue([makeEventRow()]);
+      prismaMock.event.count.mockResolvedValue(1);
       const fromDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
       const toDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -149,6 +163,8 @@ describe('EventsService', () => {
         toDate,
         minPrice: 20,
         maxPrice: 100,
+        page: 1,
+        limit: 9,
       });
 
       expect(prismaMock.event.findMany).toHaveBeenCalledWith({
@@ -168,8 +184,18 @@ describe('EventsService', () => {
           },
         },
         orderBy: { startsAt: 'asc' },
+        skip: 0,
+        take: 9,
       });
-      expect(results).toHaveLength(1);
+      expect(results.items).toHaveLength(1);
+      expect(results.meta).toEqual({
+        page: 1,
+        limit: 9,
+        total: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      });
     });
   });
 
