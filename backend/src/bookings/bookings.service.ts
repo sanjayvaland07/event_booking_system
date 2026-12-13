@@ -4,6 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  buildPaginatedResponse,
+  type PaginatedResponse,
+  type PaginationQueryDto,
+  resolvePagination,
+} from '../common/pagination/pagination.dto.js';
 import { BookingStatus, EventCategory } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -107,39 +113,55 @@ export class BookingsService {
     };
   }
 
-  async findMyBookings(userId: string): Promise<BookingResponse[]> {
-    const bookings = await this.prisma.booking.findMany({
-      where: { userId },
-      orderBy: { bookedAt: 'desc' },
-      include: {
-        event: {
-          select: {
-            id: true,
-            eventCode: true,
-            name: true,
-            venue: true,
-            category: true,
-            startsAt: true,
-            ticketPrice: true,
-            seatsAvailable: true,
-            deletedAt: true,
+  async findMyBookings(
+    userId: string,
+    query?: PaginationQueryDto,
+  ): Promise<PaginatedResponse<BookingResponse>> {
+    const where = { userId };
+    const { page, limit, skip } = resolvePagination(query, 8);
+
+    const [bookings, total] = await Promise.all([
+      this.prisma.booking.findMany({
+        where,
+        orderBy: { bookedAt: 'desc' },
+        skip,
+        take: limit,
+        include: {
+          event: {
+            select: {
+              id: true,
+              eventCode: true,
+              name: true,
+              venue: true,
+              category: true,
+              startsAt: true,
+              ticketPrice: true,
+              seatsAvailable: true,
+              deletedAt: true,
+            },
           },
         },
-      },
-    });
+      }),
+      this.prisma.booking.count({ where }),
+    ]);
 
-    return bookings.map((booking) => ({
-      id: booking.id,
-      userId: booking.userId,
-      eventId: booking.eventId,
-      tickets: booking.tickets,
-      unitPrice: Number(booking.unitPrice.toString()),
-      totalPrice: Number(booking.totalPrice.toString()),
-      status: booking.status,
-      bookedAt: booking.bookedAt,
-      cancelledAt: booking.cancelledAt,
-      event: this.serializeEventSummary(booking.event),
-    }));
+    return buildPaginatedResponse(
+      bookings.map((booking) => ({
+        id: booking.id,
+        userId: booking.userId,
+        eventId: booking.eventId,
+        tickets: booking.tickets,
+        unitPrice: Number(booking.unitPrice.toString()),
+        totalPrice: Number(booking.totalPrice.toString()),
+        status: booking.status,
+        bookedAt: booking.bookedAt,
+        cancelledAt: booking.cancelledAt,
+        event: this.serializeEventSummary(booking.event),
+      })),
+      total,
+      page,
+      limit,
+    );
   }
 
   async cancelBooking(

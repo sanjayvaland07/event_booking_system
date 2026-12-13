@@ -3,6 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  buildPaginatedResponse,
+  type PaginatedResponse,
+  type PaginationQueryDto,
+  resolvePagination,
+} from '../common/pagination/pagination.dto.js';
 import { EventCategory } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
@@ -65,19 +71,36 @@ export class EventsService {
     return this.serializeEvent(created);
   }
 
-  async findAllUpcoming(): Promise<EventResponse[]> {
-    const events = await this.prisma.event.findMany({
-      where: {
-        deletedAt: null,
-        startsAt: { gt: new Date() },
-      },
-      orderBy: { startsAt: 'asc' },
-    });
+  async findAllUpcoming(
+    query?: PaginationQueryDto,
+  ): Promise<PaginatedResponse<EventResponse>> {
+    const where = {
+      deletedAt: null,
+      startsAt: { gt: new Date() },
+    };
+    const { page, limit, skip } = resolvePagination(query, 9);
 
-    return events.map((event) => this.serializeEvent(event));
+    const [events, total] = await Promise.all([
+      this.prisma.event.findMany({
+        where,
+        orderBy: { startsAt: 'asc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.event.count({ where }),
+    ]);
+
+    return buildPaginatedResponse(
+      events.map((event) => this.serializeEvent(event)),
+      total,
+      page,
+      limit,
+    );
   }
 
-  async searchUpcoming(query: SearchEventsDto): Promise<EventResponse[]> {
+  async searchUpcoming(
+    query: SearchEventsDto,
+  ): Promise<PaginatedResponse<EventResponse>> {
     const startsAtFilter: { gt: Date; gte?: Date; lte?: Date } = {
       gt: new Date(),
     };
@@ -114,12 +137,24 @@ export class EventsService {
       where.ticketPrice = priceFilter;
     }
 
-    const events = await this.prisma.event.findMany({
-      where,
-      orderBy: { startsAt: 'asc' },
-    });
+    const { page, limit, skip } = resolvePagination(query, 9);
 
-    return events.map((event) => this.serializeEvent(event));
+    const [events, total] = await Promise.all([
+      this.prisma.event.findMany({
+        where,
+        orderBy: { startsAt: 'asc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.event.count({ where }),
+    ]);
+
+    return buildPaginatedResponse(
+      events.map((event) => this.serializeEvent(event)),
+      total,
+      page,
+      limit,
+    );
   }
 
   async update(id: string, dto: UpdateEventDto): Promise<EventResponse> {

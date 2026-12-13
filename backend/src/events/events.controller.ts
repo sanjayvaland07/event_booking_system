@@ -15,6 +15,10 @@ import {
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
+import {
+  type PaginatedResponse,
+  PaginationQueryDto,
+} from '../common/pagination/pagination.dto.js';
 import { UserRole } from '../generated/prisma/enums.js';
 import { AddSeatsDto } from './dto/add-seats.dto.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
@@ -37,12 +41,16 @@ export class EventsController {
   }
 
   @Get()
-  findAllUpcoming(): Promise<EventResponse[]> {
-    return this.eventsService.findAllUpcoming();
+  findAllUpcoming(
+    @Query() query: PaginationQueryDto,
+  ): Promise<PaginatedResponse<EventResponse>> {
+    return this.eventsService.findAllUpcoming(query);
   }
 
   @Get('search')
-  search(@Query() query: SearchEventsDto): Promise<EventResponse[]> {
+  search(
+    @Query() query: SearchEventsDto,
+  ): Promise<PaginatedResponse<EventResponse>> {
     return this.eventsService.searchUpcoming(query);
   }
 

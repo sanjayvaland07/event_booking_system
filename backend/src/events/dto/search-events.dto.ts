@@ -7,9 +7,10 @@ import {
   IsString,
   Min,
 } from 'class-validator';
+import { PaginationQueryDto } from '../../common/pagination/pagination.dto.js';
 import { EventCategory } from '../../generated/prisma/enums.js';
 
-export class SearchEventsDto {
+export class SearchEventsDto extends PaginationQueryDto {
   @IsOptional()
   @Transform(({ value }) =>
     typeof value === 'string' && value.trim() === '' ? undefined : value,

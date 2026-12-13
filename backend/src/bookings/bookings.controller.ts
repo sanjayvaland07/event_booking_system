@@ -7,11 +7,16 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import type { AuthenticatedUser } from '../auth/interfaces/auth.interface.js';
+import {
+  type PaginatedResponse,
+  PaginationQueryDto,
+} from '../common/pagination/pagination.dto.js';
 import { BookingsService } from './bookings.service.js';
 import { BookTicketsDto } from './dto/book-tickets.dto.js';
 import type {
@@ -37,8 +42,9 @@ export class BookingsController {
   @Get('bookings/me')
   getMyBookings(
     @CurrentUser() user: AuthenticatedUser,
-  ): Promise<BookingResponse[]> {
-    return this.bookingsService.findMyBookings(user.id);
+    @Query() query: PaginationQueryDto,
+  ): Promise<PaginatedResponse<BookingResponse>> {
+    return this.bookingsService.findMyBookings(user.id, query);
   }
 
   @Post('bookings/:id/cancel')
