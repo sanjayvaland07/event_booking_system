@@ -67,6 +67,7 @@ docker exec -it event_ticket_booking_postgres psql -U root -c "CREATE DATABASE e
 Copy `backend/.env.example` to `backend/.env` and verify the values:
 ```env
 PORT=4000
+CORS_ORIGIN="http://localhost:5173"
 DATABASE_URL="postgresql://root:admin%40123@localhost:5432/event_booking_db"
 JWT_SECRET="dev-event-ticket-booking-jwt-secret-change-in-production"
 JWT_EXPIRES_IN="1d"
@@ -162,14 +163,14 @@ All automated tests, type checks, builds, and linters pass across both backend a
 | Suite | Command | Result |
 | --- | --- | --- |
 | Backend Typecheck | `cd backend && npx tsc --noEmit` | Passed (`0` errors) |
-| Backend Lint | `cd backend && npm run lint` | Passed (`0` warnings, `0` errors across 42 files) |
+| Backend Lint | `cd backend && npm run lint` | Passed (`0` warnings, `0` errors across 43 files) |
 | Backend Unit Tests | `cd backend && npm test` | **8/8 files passed, 37/37 tests passed** |
-| Backend E2E Tests (Live PostgreSQL) | `cd backend && npm run test:e2e` | **3/3 files passed, 8/8 tests passed** |
+| Backend E2E Tests (Live PostgreSQL) | `cd backend && npm run test:e2e` | **4/4 files passed, 11/11 tests passed** |
 | Frontend Typecheck & Build | `cd frontend && npm run build` | Passed (`0` errors, route chunks split) |
 | Frontend Lint | `cd frontend && npm run lint` | Passed (`0` warnings, `0` errors across 36 files) |
 | Frontend Unit & UI Tests | `cd frontend && npm test` | **9/9 files passed, 20/20 tests passed** |
 
-**Total Automated Tests:** **65/65 passed** (`45` backend + `20` frontend).
+**Total Automated Tests:** **68/68 passed** (`48` backend + `20` frontend).
 
 ---
 
