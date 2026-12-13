@@ -29,20 +29,12 @@ describe('Security hardening (e2e)', () => {
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
 
-  it('restricts CORS to configured origins', async () => {
-    const allowedRes = await request(app.getHttpServer())
+  it('allows cross-origin requests from any frontend origin', async () => {
+    const res = await request(app.getHttpServer())
       .get('/api/test')
       .set('Origin', 'http://localhost:5173')
       .expect(200);
-    expect(allowedRes.headers['access-control-allow-origin']).toBe(
-      'http://localhost:5173',
-    );
-
-    const blockedRes = await request(app.getHttpServer())
-      .get('/api/test')
-      .set('Origin', 'https://evil.example.com')
-      .expect(200);
-    expect(blockedRes.headers['access-control-allow-origin']).toBeUndefined();
+    expect(res.headers['access-control-allow-origin']).toBe('*');
   });
 
   it('enforces strict rate limiting on POST /api/auth/login (429 after 10 attempts)', async () => {

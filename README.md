@@ -67,7 +67,6 @@ docker exec -it event_ticket_booking_postgres psql -U root -c "CREATE DATABASE e
 Copy `backend/.env.example` to `backend/.env` and verify the values:
 ```env
 PORT=4000
-CORS_ORIGIN="http://localhost:5173"
 DATABASE_URL="postgresql://root:admin%40123@localhost:5432/event_booking_db"
 JWT_SECRET="dev-event-ticket-booking-jwt-secret-change-in-production"
 JWT_EXPIRES_IN="1d"
