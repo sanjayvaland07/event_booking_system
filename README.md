@@ -164,12 +164,12 @@ All automated tests, type checks, builds, and linters pass across both backend a
 | Backend Typecheck | `cd backend && npx tsc --noEmit` | Passed (`0` errors) |
 | Backend Lint | `cd backend && npm run lint` | Passed (`0` warnings, `0` errors across 43 files) |
 | Backend Unit Tests | `cd backend && npm test` | **8/8 files passed, 37/37 tests passed** |
-| Backend E2E Tests (Live PostgreSQL) | `cd backend && npm run test:e2e` | **4/4 files passed, 11/11 tests passed** |
+| Backend E2E Tests (Live PostgreSQL) | `cd backend && npm run test:e2e` | **4/4 files passed, 12/12 tests passed** |
 | Frontend Typecheck & Build | `cd frontend && npm run build` | Passed (`0` errors, route chunks split) |
-| Frontend Lint | `cd frontend && npm run lint` | Passed (`0` warnings, `0` errors across 36 files) |
-| Frontend Unit & UI Tests | `cd frontend && npm test` | **9/9 files passed, 20/20 tests passed** |
+| Frontend Lint | `cd frontend && npm run lint` | Passed (`0` warnings, `0` errors across 39 files) |
+| Frontend Unit & UI Tests | `cd frontend && npm test` | **10/10 files passed, 23/23 tests passed** |
 
-**Total Automated Tests:** **68/68 passed** (`48` backend + `20` frontend).
+**Total Automated Tests:** **72/72 passed** (`49` backend + `23` frontend).
 
 ---
 

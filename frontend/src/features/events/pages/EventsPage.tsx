@@ -2,6 +2,8 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../../../shared/api/apiClient';
 import { Navbar } from '../../../shared/components/Navbar';
+import { PaginationControls } from '../../../shared/components/PaginationControls';
+import type { PaginationMeta } from '../../../shared/types/pagination.types';
 import { formatCurrency } from '../../../shared/utils/formatters';
 import { useAuth } from '../../auth/context/AuthContext';
 import { bookEventTickets } from '../../bookings/api/bookingsApi';
@@ -21,68 +23,78 @@ const EMPTY_FILTERS: SearchEventsParams = {
   maxPrice: '',
 };
 
-/** Upcoming events homepage with search/filtering and ticket booking. */
+const EVENTS_PAGE_LIMIT = 9;
+
+/** Upcoming events homepage with search/filtering, pagination, and ticket booking. */
 export function EventsPage() {
   const { user, token } = useAuth();
 
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<SearchEventsParams>(EMPTY_FILTERS);
+  const [activeFilters, setActiveFilters] = useState<SearchEventsParams | null>(
+    null,
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
-  const loadUpcoming = useCallback(async () => {
-    if (!token) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await fetchUpcomingEvents(token);
-      setEvents(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Unable to load upcoming events.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [token]);
+  const loadEvents = useCallback(
+    async (targetPage: number, searchParams: SearchEventsParams | null) => {
+      if (!token) return;
+      setIsLoading(true);
+      setError(null);
+      try {
+        const data = searchParams
+          ? await searchUpcomingEvents(token, {
+              ...searchParams,
+              page: targetPage,
+              limit: EVENTS_PAGE_LIMIT,
+            })
+          : await fetchUpcomingEvents(token, {
+              page: targetPage,
+              limit: EVENTS_PAGE_LIMIT,
+            });
+        setEvents(Array.isArray(data?.items) ? data.items : []);
+        setMeta(data?.meta ?? null);
+      } catch (err) {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to load upcoming events.',
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [token],
+  );
 
   useEffect(() => {
-    void loadUpcoming();
-  }, [loadUpcoming]);
+    void loadEvents(page, activeFilters);
+  }, [loadEvents, page, activeFilters]);
 
-  async function handleSearch(e: FormEvent<HTMLFormElement>) {
+  function handleSearch(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!token) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const params: SearchEventsParams = {
-        ...filters,
-        fromDate: filters.fromDate
-          ? new Date(filters.fromDate).toISOString()
-          : undefined,
-        toDate: filters.toDate
-          ? new Date(filters.toDate).toISOString()
-          : undefined,
-      };
-      const data = await searchUpcomingEvents(token, params);
-      setEvents(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Unable to search events.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
+    const params: SearchEventsParams = {
+      ...filters,
+      fromDate: filters.fromDate
+        ? new Date(filters.fromDate).toISOString()
+        : undefined,
+      toDate: filters.toDate
+        ? new Date(filters.toDate).toISOString()
+        : undefined,
+    };
+    setPage(1);
+    setActiveFilters(params);
   }
 
   function handleResetFilters() {
     setFilters(EMPTY_FILTERS);
-    void loadUpcoming();
+    setPage(1);
+    setActiveFilters(null);
   }
 
   async function handleBookConfirm(eventId: string, tickets: number) {
@@ -91,7 +103,7 @@ export function EventsPage() {
     setSuccessMessage(
       `Booked ${booking.tickets} ticket(s) successfully (${formatCurrency(booking.totalPrice)}).`,
     );
-    await loadUpcoming();
+    await loadEvents(page, activeFilters);
   }
 
   if (!user) {
@@ -167,15 +179,22 @@ export function EventsPage() {
             </p>
           </div>
         ) : (
-          <section className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {events.map((event) => (
-              <EventCard
-                key={event.id}
-                event={event}
-                onBook={setSelectedEvent}
-              />
-            ))}
-          </section>
+          <>
+            <section className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {events.map((event) => (
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  onBook={setSelectedEvent}
+                />
+              ))}
+            </section>
+            <PaginationControls
+              meta={meta}
+              isLoading={isLoading}
+              onPageChange={setPage}
+            />
+          </>
         )}
       </main>
 

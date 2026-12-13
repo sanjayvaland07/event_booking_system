@@ -1,5 +1,9 @@
 import { authHeaders, requestJson } from '../../../shared/api/apiClient';
 import type {
+  PaginatedResponse,
+  PaginationParams,
+} from '../../../shared/types/pagination.types';
+import type {
   BookingItem,
   CancelBookingResponse,
 } from '../types/booking.types';
@@ -17,9 +21,22 @@ export function bookEventTickets(
   });
 }
 
-/** Fetches the logged-in user's bookings via GET /api/bookings/me. */
-export function fetchMyBookings(token: string): Promise<BookingItem[]> {
-  return requestJson<BookingItem[]>('/bookings/me', {
+/** Fetches the logged-in user's paginated bookings via GET /api/bookings/me. */
+export function fetchMyBookings(
+  token: string,
+  pagination: PaginationParams = {},
+): Promise<PaginatedResponse<BookingItem>> {
+  const searchParams = new URLSearchParams();
+  if (pagination.page !== undefined) {
+    searchParams.set('page', String(pagination.page));
+  }
+  if (pagination.limit !== undefined) {
+    searchParams.set('limit', String(pagination.limit));
+  }
+  const queryString = searchParams.toString();
+  const path = queryString ? `/bookings/me?${queryString}` : '/bookings/me';
+
+  return requestJson<PaginatedResponse<BookingItem>>(path, {
     method: 'GET',
     headers: authHeaders(token),
   });

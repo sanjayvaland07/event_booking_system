@@ -53,4 +53,6 @@ export interface SearchEventsParams {
   toDate?: string;
   minPrice?: string;
   maxPrice?: string;
+  page?: number;
+  limit?: number;
 }

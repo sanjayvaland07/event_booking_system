@@ -9,6 +9,8 @@ import {
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../../../shared/api/apiClient';
 import { Navbar } from '../../../shared/components/Navbar';
+import { PaginationControls } from '../../../shared/components/PaginationControls';
+import type { PaginationMeta } from '../../../shared/types/pagination.types';
 import {
   formatCategoryLabel,
   formatCurrency,
@@ -51,11 +53,15 @@ const INITIAL_FORM: EventFormState = {
   seatsAvailable: '50',
 };
 
+const ADMIN_EVENTS_PAGE_LIMIT = 10;
+
 /** Admin management console for creating, updating, deleting events, and adding seats. */
 export function AdminEventsPage() {
   const { token } = useAuth();
 
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  const [page, setPage] = useState(1);
   const [form, setForm] = useState<EventFormState>(INITIAL_FORM);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [seatsTarget, setSeatsTarget] = useState<EventItem | null>(null);
@@ -64,24 +70,31 @@ export function AdminEventsPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const loadEvents = useCallback(async () => {
-    if (!token) return;
-    setIsLoading(true);
-    try {
-      const data = await fetchUpcomingEvents(token);
-      setEvents(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Unable to load events.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [token]);
+  const loadEvents = useCallback(
+    async (targetPage: number) => {
+      if (!token) return;
+      setIsLoading(true);
+      try {
+        const data = await fetchUpcomingEvents(token, {
+          page: targetPage,
+          limit: ADMIN_EVENTS_PAGE_LIMIT,
+        });
+        setEvents(Array.isArray(data?.items) ? data.items : []);
+        setMeta(data?.meta ?? null);
+      } catch (err) {
+        setError(
+          err instanceof ApiError ? err.message : 'Unable to load events.',
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [token],
+  );
 
   useEffect(() => {
-    void loadEvents();
-  }, [loadEvents]);
+    void loadEvents(page);
+  }, [loadEvents, page]);
 
   async function handleCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -393,7 +406,7 @@ export function AdminEventsPage() {
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold text-white">
-            Upcoming Events ({events.length})
+            Upcoming Events ({meta?.total ?? events.length})
           </h2>
 
           {isLoading ? (
@@ -405,62 +418,69 @@ export function AdminEventsPage() {
               No upcoming events yet. Create your first event above.
             </div>
           ) : (
-            <div className="space-y-3">
-              {events.map((event) => (
-                <article
-                  key={event.id}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/75 p-5 sm:flex-row sm:items-center"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-lg bg-slate-800 px-2 py-0.5 text-xs font-mono text-slate-300">
-                        {event.eventCode}
-                      </span>
-                      <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
-                        {formatCategoryLabel(event.category)}
-                      </span>
+            <>
+              <div className="space-y-3">
+                {events.map((event) => (
+                  <article
+                    key={event.id}
+                    className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/75 p-5 sm:flex-row sm:items-center"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-lg bg-slate-800 px-2 py-0.5 text-xs font-mono text-slate-300">
+                          {event.eventCode}
+                        </span>
+                        <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
+                          {formatCategoryLabel(event.category)}
+                        </span>
+                      </div>
+                      <h3 className="text-lg font-semibold text-white">
+                        {event.name}
+                      </h3>
+                      <p className="text-sm text-slate-400">
+                        {event.venue} &bull; {formatLocalDateTime(event.startsAt)}{' '}
+                        &bull; {formatCurrency(event.ticketPrice)} &bull;{' '}
+                        <span className="font-medium text-slate-200">
+                          {event.seatsAvailable} seats left
+                        </span>
+                      </p>
                     </div>
-                    <h3 className="text-lg font-semibold text-white">
-                      {event.name}
-                    </h3>
-                    <p className="text-sm text-slate-400">
-                      {event.venue} &bull; {formatLocalDateTime(event.startsAt)}{' '}
-                      &bull; {formatCurrency(event.ticketPrice)} &bull;{' '}
-                      <span className="font-medium text-slate-200">
-                        {event.seatsAvailable} seats left
-                      </span>
-                    </p>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingEvent(event)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-800"
-                    >
-                      <Edit3 className="h-4 w-4" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSeatsTarget(event)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-sm font-medium text-emerald-200 hover:bg-emerald-500/20"
-                    >
-                      <Plus className="h-4 w-4" />
-                      Add Seats
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(event)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-sm font-medium text-rose-200 hover:bg-rose-500/20"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingEvent(event)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-800"
+                      >
+                        <Edit3 className="h-4 w-4" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSeatsTarget(event)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-sm font-medium text-emerald-200 hover:bg-emerald-500/20"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Add Seats
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(event)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-sm font-medium text-rose-200 hover:bg-rose-500/20"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <PaginationControls
+                meta={meta}
+                isLoading={isLoading}
+                onPageChange={setPage}
+              />
+            </>
           )}
         </section>
       </main>

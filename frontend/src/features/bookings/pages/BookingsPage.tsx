@@ -2,40 +2,55 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../../shared/api/apiClient';
 import { Navbar } from '../../../shared/components/Navbar';
+import { PaginationControls } from '../../../shared/components/PaginationControls';
+import type { PaginationMeta } from '../../../shared/types/pagination.types';
 import { useAuth } from '../../auth/context/AuthContext';
 import { cancelMyBooking, fetchMyBookings } from '../api/bookingsApi';
 import { BookingCard } from '../components/BookingCard';
 import type { BookingItem } from '../types/booking.types';
 
-/** Displays the logged-in user's booking history with cancellation support. */
+const BOOKINGS_PAGE_LIMIT = 8;
+
+/** Displays the logged-in user's paginated booking history with cancellation support. */
 export function BookingsPage() {
   const { token } = useAuth();
 
   const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const loadBookings = useCallback(async () => {
-    if (!token) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await fetchMyBookings(token);
-      setBookings(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Unable to load your bookings.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [token]);
+  const loadBookings = useCallback(
+    async (targetPage: number) => {
+      if (!token) return;
+      setIsLoading(true);
+      setError(null);
+      try {
+        const data = await fetchMyBookings(token, {
+          page: targetPage,
+          limit: BOOKINGS_PAGE_LIMIT,
+        });
+        setBookings(Array.isArray(data?.items) ? data.items : []);
+        setMeta(data?.meta ?? null);
+      } catch (err) {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to load your bookings.',
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [token],
+  );
 
   useEffect(() => {
-    void loadBookings();
-  }, [loadBookings]);
+    void loadBookings(page);
+  }, [loadBookings, page]);
 
   async function handleCancel(bookingId: string) {
     if (!token) return;
@@ -117,16 +132,23 @@ export function BookingsPage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {bookings.map((booking) => (
-              <BookingCard
-                key={booking.id}
-                booking={booking}
-                isCancelling={cancellingId === booking.id}
-                onCancel={(id) => void handleCancel(id)}
-              />
-            ))}
-          </div>
+          <>
+            <div className="space-y-4">
+              {bookings.map((booking) => (
+                <BookingCard
+                  key={booking.id}
+                  booking={booking}
+                  isCancelling={cancellingId === booking.id}
+                  onCancel={(id) => void handleCancel(id)}
+                />
+              ))}
+            </div>
+            <PaginationControls
+              meta={meta}
+              isLoading={isLoading}
+              onPageChange={setPage}
+            />
+          </>
         )}
       </main>
     </div>

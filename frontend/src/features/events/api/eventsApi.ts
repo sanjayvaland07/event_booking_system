@@ -1,34 +1,51 @@
 import { authHeaders, requestJson } from '../../../shared/api/apiClient';
 import type {
+  PaginatedResponse,
+  PaginationParams,
+} from '../../../shared/types/pagination.types';
+import type {
   CreateEventPayload,
   EventItem,
   SearchEventsParams,
   UpdateEventPayload,
 } from '../types/event.types';
 
-/** Fetches all upcoming non-deleted events via GET /api/events. */
-export function fetchUpcomingEvents(token: string): Promise<EventItem[]> {
-  return requestJson<EventItem[]>('/events', {
+/** Fetches paginated upcoming non-deleted events via GET /api/events. */
+export function fetchUpcomingEvents(
+  token: string,
+  pagination: PaginationParams = {},
+): Promise<PaginatedResponse<EventItem>> {
+  const searchParams = new URLSearchParams();
+  if (pagination.page !== undefined) {
+    searchParams.set('page', String(pagination.page));
+  }
+  if (pagination.limit !== undefined) {
+    searchParams.set('limit', String(pagination.limit));
+  }
+  const queryString = searchParams.toString();
+  const path = queryString ? `/events?${queryString}` : '/events';
+
+  return requestJson<PaginatedResponse<EventItem>>(path, {
     method: 'GET',
     headers: authHeaders(token),
   });
 }
 
-/** Searches upcoming events via GET /api/events/search with optional filters. */
+/** Searches paginated upcoming events via GET /api/events/search with optional filters. */
 export function searchUpcomingEvents(
   token: string,
   params: SearchEventsParams,
-): Promise<EventItem[]> {
+): Promise<PaginatedResponse<EventItem>> {
   const searchParams = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value.trim() !== '') {
-      searchParams.set(key, value.trim());
+    if (value !== undefined && String(value).trim() !== '') {
+      searchParams.set(key, String(value).trim());
     }
   }
   const queryString = searchParams.toString();
   const path = queryString ? `/events/search?${queryString}` : '/events/search';
 
-  return requestJson<EventItem[]>(path, {
+  return requestJson<PaginatedResponse<EventItem>>(path, {
     method: 'GET',
     headers: authHeaders(token),
   });
