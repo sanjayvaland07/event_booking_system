@@ -42,6 +42,7 @@ describe('AdminEventsPage', () => {
       deletedAt: null,
     };
 
+    let storedEvents: (typeof createdEvent)[] = [];
     fetchMock.mockImplementation((url: string, init?: RequestInit) => {
       if (url === '/api/auth/me') {
         return Promise.resolve(
@@ -49,27 +50,26 @@ describe('AdminEventsPage', () => {
         );
       }
       if (url === '/api/events' && init?.method === 'POST') {
+        storedEvents = [createdEvent];
         return Promise.resolve(
           new Response(JSON.stringify(createdEvent), { status: 201 }),
         );
       }
       if (url === '/api/events/evt-1/add-seats') {
+        storedEvents = [{ ...createdEvent, seatsAvailable: 150 }];
         return Promise.resolve(
-          new Response(
-            JSON.stringify({ ...createdEvent, seatsAvailable: 150 }),
-            { status: 200 },
-          ),
+          new Response(JSON.stringify(storedEvents[0]), { status: 200 }),
         );
       }
       return Promise.resolve(
         new Response(
           JSON.stringify({
-            items: [],
+            items: storedEvents,
             meta: {
               page: 1,
               limit: 10,
-              total: 0,
-              totalPages: 0,
+              total: storedEvents.length,
+              totalPages: storedEvents.length > 0 ? 1 : 0,
               hasNextPage: false,
               hasPreviousPage: false,
             },
@@ -103,6 +103,7 @@ describe('AdminEventsPage', () => {
     await user.click(screen.getByRole('button', { name: /create event/i }));
 
     expect(await screen.findByText('Summer Fest')).toBeInTheDocument();
+    expect(screen.getByText(/Upcoming Events \(1\)/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /add seats/i }));
     const addInput = screen.getByLabelText(/seats to add/i);

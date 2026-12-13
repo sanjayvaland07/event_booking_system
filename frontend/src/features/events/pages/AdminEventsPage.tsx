@@ -118,9 +118,9 @@ export function AdminEventsPage() {
         ticketPrice: Number(form.ticketPrice),
         seatsAvailable: Number(form.seatsAvailable),
       });
-      setEvents((prev) => [...prev, created]);
       setForm(INITIAL_FORM);
       setSuccess(`Created event "${created.name}".`);
+      await loadEvents(page);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : 'Unable to create event.',
@@ -184,8 +184,13 @@ export function AdminEventsPage() {
     setSuccess(null);
     try {
       await deleteEvent(token, event.id);
-      setEvents((prev) => prev.filter((item) => item.id !== event.id));
       setSuccess(`Deleted event "${event.name}".`);
+      const nextPage = events.length === 1 && page > 1 ? page - 1 : page;
+      if (nextPage !== page) {
+        setPage(nextPage);
+      } else {
+        await loadEvents(nextPage);
+      }
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : 'Unable to delete event.',
